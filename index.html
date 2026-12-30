@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Movies Nerds Bot — Telegram & TMDB API</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --tg-bg: #17212b;
+      --tg-msg: #242f3d;
+      --tg-btn: #2b5278;
+      --tg-btn-hover: #366694;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 2rem 1.25rem; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 3rem; }
+    .logo { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+    .lang-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .lang-btn:hover { border-color: var(--accent); }
+    .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 2.5rem; align-items: center; margin-bottom: 4rem; }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+    h1 { font-size: 2.4rem; line-height: 1.2; margin-bottom: 1rem; }
+    .subtitle { color: var(--muted); font-size: 1.1rem; margin-bottom: 1.75rem; }
+    .cta-group { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 1.75rem; }
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.35rem; border-radius: 10px; text-decoration: none; font-weight: 600; transition: 0.2s; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .badge { background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.25); padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.82rem; font-weight: 500; }
+
+    /* Telegram Interactive Simulator */
+    .phone { background: var(--tg-bg); border: 2px solid var(--border); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.45); }
+    .tg-header { background: var(--tg-msg); padding: 0.9rem 1.1rem; display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid #101921; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #0f172a; display: grid; place-items: center; font-weight: 800; }
+    .tg-status { font-size: 0.78rem; color: var(--accent); }
+    .chat-area { padding: 1rem; height: 390px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; }
+    .msg { background: var(--tg-msg); padding: 0.75rem 0.95rem; border-radius: 12px; max-width: 90%; font-size: 0.9rem; }
+    .msg.user { align-self: flex-end; background: #2b5278; }
+    .inline-kb { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.5rem; }
+    .kb-btn { background: var(--tg-btn); color: #fff; border: none; padding: 0.55rem; border-radius: 7px; cursor: pointer; font-size: 0.82rem; font-weight: 500; text-align: center; }
+    .kb-btn:hover { background: var(--tg-btn-hover); }
+    .movie-card { border-left: 3px solid var(--accent); padding-left: 0.65rem; margin-top: 0.4rem; }
+    .movie-card a { color: var(--accent); text-decoration: none; font-size: 0.82rem; }
+
+    /* Features Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
+    .card { background: var(--card); border: 1px solid var(--border); padding: 1.35rem; border-radius: 14px; }
+    .card h3 { margin-bottom: 0.5rem; font-size: 1.05rem; color: var(--accent); }
+    .card p { color: var(--muted); font-size: 0.92rem; }
+    footer { text-align: center; color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">🎬 Movie Nerd Bot</div>
+      <button class="lang-btn" id="langToggle" onclick="toggleLang()">🌐 English</button>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1 data-es="Descubre películas al instante desde Telegram" data-en="Discover movies instantly right inside Telegram">Descubre películas al instante desde Telegram</h1>
+        <p class="subtitle" data-es="Bot asíncrono desarrollado en Python que consume la API REST de TMDB en tiempo real para mostrar estrenos, calificaciones, sinopsis, pósters y tráilers con navegación interactiva." data-en="Asynchronous Python bot powered by the TMDB REST API to fetch trending movies, ratings, synopses, posters, and trailers with interactive button navigation.">
+          Bot asíncrono desarrollado en Python que consume la API REST de TMDB en tiempo real para mostrar estrenos, calificaciones, sinopsis, pósters y tráilers con navegación interactiva.
+        </p>
+
+        <div class="cta-group">
+          <a id="tgLink" href="https://t.me/" target="_blank" class="btn btn-primary" data-es="🚀 Probar Bot en Telegram" data-en="🚀 Try Bot on Telegram">🚀 Probar Bot en Telegram</a>
+          <a href="https://github.com/GabrielLugooo/Telegram-Bot" target="_blank" class="btn btn-secondary" data-es="💻 Ver Código en GitHub" data-en="💻 View Source on GitHub">💻 Ver Código en GitHub</a>
+        </div>
+
+        <div class="badges">
+          <span class="badge">Python 3.12</span>
+          <span class="badge">python-telegram-bot</span>
+          <span class="badge">TMDB REST API</span>
+          <span class="badge">Asyncio</span>
+          <span class="badge">Fernet Encryption</span>
+          <span class="badge">dotenv</span>
+        </div>
+      </div>
+
+      <div class="phone">
+        <div class="tg-header">
+          <div class="avatar">MN</div>
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">MovieNerdBot</div>
+            <div class="tg-status" data-es="bot • vista previa interactiva" data-en="bot • interactive preview">bot • vista previa interactiva</div>
+          </div>
+        </div>
+        <div class="chat-area" id="chatArea">
+          <div class="msg">
+            <span data-es="🎞️ Selecciona una categoría para explorar películas:" data-en="🎞️ Select a category to browse movies:">🎞️ Selecciona una categoría para explorar películas:</span>
+            <div class="inline-kb">
+              <button class="kb-btn" onclick="simulate('popular')">🎬 Populares</button>
+              <button class="kb-btn" onclick="simulate('top_rated')">⭐ Mejor calificadas</button>
+              <button class="kb-btn" onclick="simulate('now_playing')">🎥 En cartelera</button>
+              <button class="kb-btn" onclick="simulate('upcoming')">🔜 Próximamente</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="grid">
+      <div class="card">
+        <h3 data-es="⚡ Ejecución Asíncrona" data-en="⚡ Asynchronous Execution">⚡ Ejecución Asíncrona</h3>
+        <p data-es="Construido con asyncio para responder a múltiples usuarios sin bloquear el hilo principal." data-en="Built with asyncio to handle concurrent user interactions smoothly without blocking.">Construido con asyncio para responder a múltiples usuarios sin bloquear el hilo principal.</p>
+      </div>
+      <div class="card">
+        <h3 data-es="🎛️ Teclados Inline y Paginación" data-en="🎛️ Inline Keyboards & Pagination">🎛️ Teclados Inline y Paginación</h3>
+        <p data-es="Navegación dinámica por páginas usando InlineKeyboardMarkup y manejo de estado por usuario." data-en="Dynamic page navigation using InlineKeyboardMarkup and per-user session state.">Navegación dinámica por páginas usando InlineKeyboardMarkup y manejo de estado por usuario.</p>
+      </div>
+      <div class="card">
+        <h3 data-es="🔐 Seguridad y Cifrado" data-en="🔐 Security & Encryption">🔐 Seguridad y Cifrado</h3>
+        <p data-es="Gestión de credenciales con variables de entorno (.env) y cifrado de registros con Cryptography (Fernet)." data-en="Credential isolation with .env variables and user log encryption via Cryptography (Fernet).">Gestión de credenciales con variables de entorno (.env) y cifrado de registros con Cryptography (Fernet).</p>
+      </div>
+      <div class="card">
+        <h3 data-es="☁️ Despliegue en la Nube" data-en="☁️ Cloud Hosted">☁️ Despliegue en la Nube</h3>
+        <p data-es="Desplegado en servidor cloud 24/7 con manejo de excepciones ante fallos de red o respuestas vacías." data-en="Deployed on a cloud server with error handling for network timeouts and empty API responses.">Desplegado en servidor cloud 24/7 con manejo de excepciones ante fallos de red o respuestas vacías.</p>
+      </div>
+    </section>
+
+    <footer>
+      <span data-es="Desarrollado por" data-en="Developed by">Desarrollado por</span>
+      <a href="https://github.com/GabrielLugooo" target="_blank">Gabriellugooo</a> • MIT License
+    </footer>
+  </div>
+
+  <script>
+    const BOT_USERNAME = "Movies_Nerds_Telegram_Bot";
+    document.getElementById("tgLink").href = "https://t.me/" + BOT_USERNAME;
+
+    const sampleMovies = {
+      popular: [
+        {
+          label: "🎬 Populares",
+          title: "Dune: Parte Dos",
+          votes: "8.3 ⭐",
+          poster: "https://tmdb.org",
+          desc: "Paul Atreides se une a Chani y a los Fremen mientras busca venganza contra los conspiradores que destruyeron a su familia.",
+          trailer: "https://youtube.com"
+        },
+        {
+          label: "🎬 Populares",
+          title: "Spider-Man: Across the Spider-Verse",
+          votes: "8.4 ⭐",
+          poster: "https://tmdb.org",
+          desc: "Miles Morales regresa para una aventura épica a través del multiverso junto a Gwen Stacy y un nuevo equipo de Spider-People.",
+          trailer: "https://youtube.com"
+        }
+      ],
+      top_rated: [
+        {
+          label: "⭐ Mejor calificadas",
+          title: "Sueño de fuga (The Shawshank Redemption)",
+          votes: "8.7 ⭐",
+          poster: "https://tmdb.org",
+          desc: "Dos hombres encarcelados entablan una amistad a lo largo de varios años, encontrando consuelo y redención.",
+          trailer: "https://youtube.com"
+        },
+        {
+          label: "⭐ Mejor calificadas",
+          title: "El Padrino",
+          votes: "8.7 ⭐",
+          poster: "https://tmdb.org",
+          desc: "El patriarca envejecido de una dinastía del crimen organizado transfiere el control de su imperio clandestino a su hijo.",
+          trailer: "https://youtube.com"
+        }
+      ],
+      now_playing: [
+        {
+          label: "🎥 En cartelera",
+          title: "Oppenheimer",
+          votes: "8.1 ⭐",
+          poster: "https://tmdb.org",
+          desc: "La historia del científico estadounidense J. Robert Oppenheimer y su papel en el desarrollo de la bomba atómica.",
+          trailer: "https://youtube.com"
+        }
+      ],
+      upcoming: [
+        {
+          label: "🔜 Próximamente",
+          title: "Interstellar (Reestreno)",
+          votes: "8.4 ⭐",
+          poster: "https://tmdb.org",
+          desc: "Un equipo de exploradores viaja a través de un agujero de gusano en el espacio para asegurar la supervivencia de la humanidad.",
+          trailer: "https://youtube.com"
+        }
+      ]
+    };
+
+    let categoryIndex = {};
+
+    function simulate(cat) {
+      const chat = document.getElementById("chatArea");
+      const list = sampleMovies[cat];
+      const idx = (categoryIndex[cat] || 0) % list.length;
+      categoryIndex[cat] = idx + 1;
+      const item = list[idx];
+
+      chat.innerHTML += `<div class="msg user">${item.label}</div>`;
+      chat.innerHTML += `
+        <div class="msg">
+          <img src="${item.poster}" alt="${item.title}" style="width:100%; max-height:210px; object-fit:cover; border-radius:8px; margin-bottom:0.5rem;">
+          <div class="movie-card">
+            <strong>🎬 Título:</strong> ${item.title}<br>
+            <strong>⭐ Votos:</strong> ${item.votes}<br>
+            <strong>📖 Sinopsis:</strong> ${item.desc}<br>
+            <a href="${item.trailer}" target="_blank">🎥 Ver Tráiler en YouTube</a>
+          </div>
+        </div>`;
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    let currentLang = "es";
+    function toggleLang() {
+      currentLang = currentLang === "es" ? "en" : "es";
+      document.getElementById("langToggle").textContent = currentLang === "es" ? "🌐 English" : "🌐 Español";
+      document.querySelectorAll("[data-es]").forEach(el => {
+        el.textContent = el.getAttribute(`data-${currentLang}`);
+      });
+    }
+  </script>
+</body>
+</html>
